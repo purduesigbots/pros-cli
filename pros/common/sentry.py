@@ -5,9 +5,9 @@ import click
 import pros.common.ui as ui
 
 if TYPE_CHECKING:
-    from sentry_sdk import Client, Hub, Scope  # noqa: F401, flake8 issue with "if TYPE_CHECKING"
-    import jsonpickle.handlers  # noqa: F401, flake8 issue, flake8 issue with "if TYPE_CHECKING"
-    from pros.config.cli_config import CliConfig  # noqa: F401, flake8 issue, flake8 issue with "if TYPE_CHECKING"
+    from sentry_sdk import Client, Hub, Scope  # noqa: F401, flake8 issue with 'if TYPE_CHECKING'
+    import jsonpickle.handlers  # noqa: F401, flake8 issue, flake8 issue with 'if TYPE_CHECKING'
+    from pros.config.cli_config import CliConfig  # noqa: F401, flake8 issue, flake8 issue with 'if TYPE_CHECKING'
 
 cli_config: 'CliConfig' = None
 force_prompt_off = False
@@ -17,7 +17,8 @@ def disable_prompt():
     global force_prompt_off
     force_prompt_off = True
 
-def prompt_to_send(event: Dict[str, Any], hint: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+def prompt_to_send(event: Dict[str, Any], hint: Optional[Dict[str, Any]]) ->
+Optional[Dict[str, Any]]:
     """
     Asks the user for permission to send data to Sentry
     """
@@ -32,7 +33,7 @@ def prompt_to_send(event: Dict[str, Any], hint: Optional[Dict[str, Any]]) -> Opt
             ui.logger(__name__).debug('Not sending candidate event because event was tagged with extra.sentry = False')
             return
         if 'exc_info' in hint and (not getattr(hint['exc_info'][1], 'sentry', True) or
-                                   any(isinstance(hint['exc_info'][1], t) for t in SUPPRESSED_EXCEPTIONS)):
+                                    any(isinstance(hint['exc_info'][1], t) for t in SUPPRESSED_EXCEPTIONS)):
             ui.logger(__name__).debug('Not sending candidate event because exception was tagged with sentry = False')
             return
 
@@ -48,6 +49,7 @@ def prompt_to_send(event: Dict[str, Any], hint: Optional[Dict[str, Any]]) -> Opt
             extra_text += event['logentry']['message'] + '\n'
         if 'exc_info' in hint:
             import traceback
+
             extra_text += ''.join(traceback.format_exception(*hint['exc_info'], limit=4))
 
         event['tags']['confirmed'] = ui.confirm('We detected something went wrong! Do you want to send a report?',
@@ -55,7 +57,7 @@ def prompt_to_send(event: Dict[str, Any], hint: Optional[Dict[str, Any]]) -> Opt
         if event['tags']['confirmed']:
             ui.echo('Sending bug report.')
 
-            ui.echo(f'Want to get updates? Visit https://pros.cs.purdue.edu/report.html?event={event["event_id"]}')
+            ui.echo(f'Want to get updates? Visit https://pros.cs.purdue.edu/report.html?event={event['event_id']}')
             return event
         else:
             ui.echo('Not sending bug report.')
@@ -69,7 +71,7 @@ def add_context(obj: object, override_handlers: bool = True, key: str = None) ->
     :param key: Name of the object to be inserted into the context, may be None to use the classname of obj
     """
 
-    import jsonpickle.handlers  # noqa: F811, flake8 issue with "if TYPE_CHECKING"
+    import jsonpickle.handlers  # noqa: F811, flake8 issue with 'if TYPE_CHECKING'
     from pros.conductor.templates import BaseTemplate
 
     class TemplateHandler(jsonpickle.handlers.BaseHandler):
@@ -97,19 +99,19 @@ def add_context(obj: object, override_handlers: bool = True, key: str = None) ->
     if override_handlers:
         jsonpickle.handlers.register(BaseTemplate, TemplateHandler, base=True)
 
-    from sentry_sdk import configure_scope
-    with configure_scope() as scope:
-        scope.set_extra((key or obj.__class__.__qualname__), jsonpickle.pickler.Pickler(unpicklable=False).flatten(obj))
+    from sentry_sdk import get_current_scope
+    scope = get_current_scope()
+    scope.set_extra((key or obj.__class__.__qualname__), jsonpickle.pickler.Pickler(unpicklable=False).flatten(obj), )
 
     if override_handlers:
         jsonpickle.handlers.unregister(BaseTemplate)
 
 
 def add_tag(key: str, value: str):
-    from sentry_sdk import configure_scope
+    from sentry_sdk import get_current_scope
 
-    with configure_scope() as scope:
-        scope.set_tag(key, value)
+    scope = get_current_scope()
+    scope.set_tag(key, value)
 
 
 def register(cfg: Optional['CliConfig'] = None):
@@ -133,10 +135,10 @@ def register(cfg: Optional['CliConfig'] = None):
         before_send=prompt_to_send,
         release=ui.get_version()
     )
-    sentry.Hub.current.bind_client(client)
 
-    with sentry.configure_scope() as scope:
-        scope.set_tag('platformv2', get_platformv2().name)
+    scope = sentry.get_global_scope()
+    scope.set_client(client)
+    scope.set_tag('platformv2', get_platformv2().name)
 
 
 __all__ = ['add_context', 'register', 'add_tag']
