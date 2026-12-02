@@ -5,9 +5,8 @@ import click
 import pros.common.ui as ui
 
 if TYPE_CHECKING:
-    import jsonpickle.handlers  # noqa: F401, flake8 issue, flake8 issue with 'if TYPE_CHECKING'
     from sentry_sdk import Client, Hub, Scope  # noqa: F401, flake8 issue with 'if TYPE_CHECKING'
-
+    import jsonpickle.handlers  # noqa: F401, flake8 issue, flake8 issue with 'if TYPE_CHECKING'
     from pros.config.cli_config import CliConfig  # noqa: F401, flake8 issue, flake8 issue with 'if TYPE_CHECKING'
 
 cli_config: 'CliConfig' = None
@@ -20,9 +19,9 @@ def disable_prompt():
 
 def prompt_to_send(event: Dict[str, Any], hint: Optional[Dict[str, Any]]) ->
 Optional[Dict[str, Any]]:
-    '''
+    """
     Asks the user for permission to send data to Sentry
-    '''
+    """
     global cli_config
     with ui.Notification():
         if cli_config is None or (cli_config.offer_sentry is not None and not cli_config.offer_sentry):
@@ -33,7 +32,8 @@ Optional[Dict[str, Any]]:
         if 'extra' in event and not event['extra'].get('sentry', True):
             ui.logger(__name__).debug('Not sending candidate event because event was tagged with extra.sentry = False')
             return
-        if 'exc_info' in hint and (not getattr(hint['exc_info'][1], 'sentry', True) or any(isinstance(hint['exc_info'][1], t) for t in SUPPRESSED_EXCEPTIONS)):
+        if 'exc_info' in hint and (not getattr(hint['exc_info'][1], 'sentry', True) or
+                                    any(isinstance(hint['exc_info'][1], t) for t in SUPPRESSED_EXCEPTIONS)):
             ui.logger(__name__).debug('Not sending candidate event because exception was tagged with sentry = False')
             return
 
@@ -50,11 +50,10 @@ Optional[Dict[str, Any]]:
         if 'exc_info' in hint:
             import traceback
 
-            extra_text += ''.join(
-                traceback.format_exception(*hint['exc_info'], limit=4)
-            )
+            extra_text += ''.join(traceback.format_exception(*hint['exc_info'], limit=4))
 
-        event['tags']['confirmed'] = ui.confirm('We detected something went wrong! Do you want to send a report?', log=extra_text, )
+        event['tags']['confirmed'] = ui.confirm('We detected something went wrong! Do you want to send a report?',
+                                                log=extra_text)
         if event['tags']['confirmed']:
             ui.echo('Sending bug report.')
 
@@ -65,22 +64,21 @@ Optional[Dict[str, Any]]:
 
 
 def add_context(obj: object, override_handlers: bool = True, key: str = None) -> None:
-    '''
+    """
     Adds extra metadata to the sentry log
     :param obj: Any object (non-primitive)
     :param override_handlers: Override some serialization handlers to reduce the output sent to Sentry
     :param key: Name of the object to be inserted into the context, may be None to use the classname of obj
-    '''
+    """
 
     import jsonpickle.handlers  # noqa: F811, flake8 issue with 'if TYPE_CHECKING'
-
     from pros.conductor.templates import BaseTemplate
 
     class TemplateHandler(jsonpickle.handlers.BaseHandler):
-        '''
+        """
         Override how templates get pickled by JSON pickle - we don't want to send all of the data about a template
         from an object
-        '''
+        """
         from pros.conductor.templates import BaseTemplate
 
         def flatten(self, obj: BaseTemplate, data):
