@@ -81,7 +81,6 @@ def add_context(obj: object, override_handlers: bool = True, key: str = None) ->
         Override how templates get pickled by JSON pickle - we don't want to send all of the data about a template
         from an object
         '''
-
         from pros.conductor.templates import BaseTemplate
 
         def flatten(self, obj: BaseTemplate, data):
@@ -103,12 +102,8 @@ def add_context(obj: object, override_handlers: bool = True, key: str = None) ->
         jsonpickle.handlers.register(BaseTemplate, TemplateHandler, base=True)
 
     from sentry_sdk import get_current_scope
-
     scope = get_current_scope()
-    scope.set_extra(
-        (key or obj.__class__.__qualname__),
-        jsonpickle.pickler.Pickler(unpicklable=False).flatten(obj),
-    )
+    scope.set_extra((key or obj.__class__.__qualname__), jsonpickle.pickler.Pickler(unpicklable=False).flatten(obj), )
 
     if override_handlers:
         jsonpickle.handlers.unregister(BaseTemplate)
@@ -125,7 +120,6 @@ def register(cfg: Optional['CliConfig'] = None):
     global cli_config, client
     if cfg is None:
         from pros.config.cli_config import cli_config as get_cli_config
-
         cli_config = get_cli_config()
     else:
         cli_config = cfg
@@ -136,13 +130,12 @@ def register(cfg: Optional['CliConfig'] = None):
         return
 
     import sentry_sdk as sentry
-
     from pros.upgrade import get_platformv2
 
     client = sentry.Client(
         'https://00bd27dcded6436cad5c8b2941d6a9d6@sentry.io/1226033',
         before_send=prompt_to_send,
-        release=ui.get_version(),
+        release=ui.get_version()
     )
 
     scope = sentry.get_global_scope()
